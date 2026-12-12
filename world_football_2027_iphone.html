@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>WORLD FOOTBALL 2027</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071b12;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:absolute;top:env(safe-area-inset-top,8px);left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:#07130fe8;border:1px solid #ffffff33;border-radius:14px;padding:8px 14px;color:white;z-index:3;white-space:nowrap}
+.score{font-size:19px;font-weight:800}.clock{font-size:14px;color:#d6f7df}
+#hint{position:absolute;top:65px;left:50%;transform:translateX(-50%);color:#fff;background:#06140dcc;padding:6px 10px;border-radius:9px;font-size:12px;z-index:2;white-space:nowrap}
+#controls{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom,0px));left:0;right:0;display:flex;justify-content:space-between;align-items:end;padding:0 18px;z-index:4;pointer-events:none}
+#stick{width:126px;height:126px;border-radius:50%;background:#ffffff24;border:2px solid #ffffff70;position:relative;pointer-events:auto;touch-action:none}
+#knob{width:48px;height:48px;border-radius:50%;background:#ffffffbd;position:absolute;left:37px;top:37px;box-shadow:0 2px 8px #0008}
+.buttons{display:grid;grid-template-columns:repeat(2,66px);gap:9px;pointer-events:auto}
+button{border:1px solid #ffffff77;background:#102a20e8;color:#fff;border-radius:50%;width:66px;height:66px;font-weight:800;font-size:13px;touch-action:none}
+button:active{background:#28734c}
+#overlay{position:absolute;inset:0;background:linear-gradient(#06150dcc,#06150de8);display:flex;align-items:center;justify-content:center;z-index:8;padding:22px}
+.panel{max-width:440px;width:100%;text-align:center;background:#10271d;border:1px solid #ffffff35;border-radius:22px;padding:24px;color:white;box-shadow:0 20px 70px #0009}
+.panel h1{margin:0 0 8px;font-size:25px}.panel p{color:#d4e6dc;line-height:1.6;font-size:14px}
+#start{border:0;border-radius:12px;width:100%;height:48px;background:#21a45f;color:white;font-size:17px;margin-top:12px}
+#status{font-size:12px;color:#b8d5c5;margin-top:10px}
+@media(max-height:500px){#stick{width:94px;height:94px}#knob{width:38px;height:38px;left:26px;top:26px}.buttons{grid-template-columns:repeat(2,58px)}button{width:58px;height:58px}#hint{top:58px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud"><span class="score">🇮🇶 العراق <b id="iraq">0</b></span><span class="clock" id="clock">03:00</span><span class="score"><b id="brazil">0</b> 🇧🇷 البرازيل</span></div>
+<div id="hint">نموذج تجريبي ثلاثي الأبعاد — حرّك اللاعب بالعصا</div>
+<div id="controls">
+ <div id="stick"><div id="knob"></div></div>
+ <div class="buttons">
+  <button id="pass">تمرير</button><button id="shoot">تسديد</button>
+  <button id="switch">تبديل</button><button id="sprint">سرعة</button>
+ </div>
+</div>
+<div id="overlay"><div class="panel">
+<h1>WORLD FOOTBALL 2027</h1>
+<p>المباراة التجريبية الأولى<br><b>العراق 🇮🇶 ضد البرازيل 🇧🇷</b><br>11 ضد 11 · شوطان، 3 دقائق لكل شوط<br>كاميرا تلفزيونية ثلاثية الأبعاد</p>
+<p>هذه نسخة أولية لتجربة الملعب والحركة والتحكم باللمس، وليست لعبة مكتملة بمستوى FIFA.</p>
+<button id="start">ابدأ المباراة</button><div id="status">يتطلب اتصالاً بالإنترنت لتحميل مكتبة العرض ثلاثي الأبعاد.</div>
+</div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=>{
+const root=document.getElementById('game');
+if(!window.THREE){document.getElementById('status').textContent='تعذر تحميل محرك العرض. تحقق من اتصال الإنترنت ثم أعد فتح الصفحة.';return;}
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x79a9c7);scene.fog=new THREE.Fog(0x79a9c7,90,170);
+const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,250);
+camera.position.set(0,43,48);camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xeaf7ff,0x31502b,2));
+const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-25,45,25);sun.castShadow=true;scene.add(sun);
+const grass=new THREE.Mesh(new THREE.PlaneGeometry(70,108),new THREE.MeshStandardMaterial({color:0x267b3c,roughness:1}));grass.rotation.x=-Math.PI/2;grass.receiveShadow=true;scene.add(grass);
+for(let i=0;i<12;i++){let stripe=new THREE.Mesh(new THREE.PlaneGeometry(70,9),new THREE.MeshStandardMaterial({color:i%2?0x287f40:0x247638}));stripe.rotation.x=-Math.PI/2;stripe.position.set(0,.012,-49.5+i*9);scene.add(stripe);}
+const lineMat=new THREE.MeshBasicMaterial({color:0xffffff});
+function line(x1,z1,x2,z2){let dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);let m=new THREE.Mesh(new THREE.BoxGeometry(.14,.035,len),lineMat);m.position.set((x1+x2)/2,.035,(z1+z2)/2);m.rotation.y=Math.atan2(dx,dz);scene.add(m);}
+line(-32,-50,32,-50);line(-32,50,32,50);line(-32,-50,-32,50);line(32,-50,32,50);line(-32,0,32,0);
+let circle=new THREE.Mesh(new THREE.RingGeometry(9.85,10,.80),lineMat);circle.rotation.x=-Math.PI/2;circle.position.y=.04;scene.add(circle);
+let spot=new THREE.Mesh(new THREE.CircleGeometry(.25,20),lineMat);spot.rotation.x=-Math.PI/2;spot.position.y=.05;scene.add(spot);
+function box(x,z,w,d,h=0.12,color=0xffffff){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color}));m.position.set(x,h/2,z);scene.add(m);return m;}
+for(let s of [-1,1]){let z=s*43;box(0,z,20,14,.08,0xffffff);box(0,s*48,7,1,.1,0xffffff);box(0,s*49,7,.4,3,0xffffff);box(-3.5,s*47, .18,4,.12,0xffffff);box(3.5,s*47,.18,4,.12,0xffffff);}
+const crowdMat=new THREE.MeshStandardMaterial({color:0x33445c});
+for(let side of [-1,1])for(let j=0;j<30;j++){let a=new THREE.Mesh(new THREE.BoxGeometry(2,.8,1.5),crowdMat);a.position.set(side*37,1.2,-48+j*3.3);scene.add(a);}
+function makePlayer(color,num){let g=new THREE.Group();let shirt=new THREE.Mesh(new THREE.CylinderGeometry(.42,.5,1.15,10),new THREE.MeshStandardMaterial({color,roughness:.8}));shirt.position.y=1.35;shirt.castShadow=true;g.add(shirt);let head=new THREE.Mesh(new THREE.SphereGeometry(.28,12,10),new THREE.MeshStandardMaterial({color:0xc58e65}));head.position.y=2.12;head.castShadow=true;g.add(head);let shorts=new THREE.Mesh(new THREE.CylinderGeometry(.4,.38,.45,10),new THREE.MeshStandardMaterial({color:0x18212b}));shorts.position.y=.55;g.add(shorts);let n=new THREE.Mesh(new THREE.SphereGeometry(.07,8,8),new THREE.MeshBasicMaterial({color:0xffffff}));n.position.set(0,1.4,.43);g.add(n);g.userData={number:num};return g;}
+const iraq=[],brazil=[];const homeColor=0x168b54,awayColor=0xf0d52c;
+const homePos=[[-24,0],[-14,-28],[0,-30],[14,-28],[-25,-8],[-12,-8],[0,-9],[12,-8],[25,-8],[-8,8],[8,8]];
+const awayPos=[[-24,0],[-14,28],[0,30],[14,28],[-25,8],[-12,8],[0,9],[12,8],[25,8],[-8,-8],[8,-8]];
+for(let i=0;i<11;i++){let p=makePlayer(homeColor,i+1);p.position.set(homePos[i][0],0,homePos[i][1]);scene.add(p);iraq.push(p);let q=makePlayer(awayColor,i+1);q.position.set(awayPos[i][0],0,awayPos[i][1]);scene.add(q);brazil.push(q);}
+const ball=new THREE.Mesh(new THREE.SphereGeometry(.48,20,16),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.45}));ball.position.set(0,.5,0);ball.castShadow=true;scene.add(ball);
+const player=iraq[9];let selected=9;
+let ballVel=new THREE.Vector3();let move=new THREE.Vector2();let active=false,half=1,remaining=180,breakTime=30,goals=[0,0],last=0;
+const clockEl=document.getElementById('clock');
+function clockText(t){let s=Math.ceil(Math.max(0,t));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+function resetKickoff(){ball.position.set(0,.5,0);ballVel.set(0,0,0);iraq.forEach((p,i)=>p.position.set(homePos[i][0],0,homePos[i][1]));brazil.forEach((p,i)=>p.position.set(awayPos[i][0],0,awayPos[i][1]));}
+function action(type){if(!active)return;let dir=new THREE.Vector3(0,0,half===1?-1:1);dir.applyAxisAngle(new THREE.Vector3(0,1,0),player.rotation.y);if(type==='pass'){ball.position.copy(player.position).add(new THREE.Vector3(0,.6,0));ballVel.set(dir.x*17,2,dir.z*17);}if(type==='shoot'){ball.position.copy(player.position).add(new THREE.Vector3(0,.6,0));ballVel.set(dir.x*30,5,dir.z*30);}if(type==='switch'){selected=(selected+1)%10;}}
+document.getElementById('pass').onclick=()=>action('pass');document.getElementById('shoot').onclick=()=>action('shoot');document.getElementById('switch').onclick=()=>action('switch');document.getElementById('sprint').onpointerdown=()=>player.userData.sprint=true;document.getElementById('sprint').onpointerup=()=>player.userData.sprint=false;
+const stick=document.getElementById('stick'),knob=document.getElementById('knob');let pointer=null;
+stick.addEventListener('pointerdown',e=>{pointer=e.pointerId;stick.setPointerCapture(pointer);updateStick(e);});
+stick.addEventListener('pointermove',e=>{if(pointer===e.pointerId)updateStick(e);});
+function updateStick(e){let r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,max=r.width*.34,l=Math.hypot(dx,dy);if(l>max){dx*=max/l;dy*=max/l;}move.set(dx/max,-dy/max);knob.style.transform=`translate(${dx}px,${dy}px)`;}
+function release(){pointer=null;move.set(0,0);knob.style.transform='translate(0,0)';}
+stick.addEventListener('pointerup',release);stick.addEventListener('pointercancel',release);
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);
+if(active){
+ if(half===1||half===2){remaining-=dt;if(remaining<=0){remaining=0;if(half===1){half=0;breakTime=30;document.getElementById('hint').textContent='استراحة بين الشوطين';}else{active=false;document.getElementById('hint').textContent='انتهت المباراة';}}}
+ else{breakTime-=dt;if(breakTime<=0){half=2;remaining=180;resetKickoff();document.getElementById('hint').textContent='الشوط الثاني';}}
+ clockEl.textContent=half===0?'استراحة '+clockText(breakTime):clockText(remaining);
+ let forward=new THREE.Vector3(move.x,0,move.y);let speed=player.userData.sprint?12:7;player.position.addScaledVector(forward,speed*dt);player.position.x=THREE.MathUtils.clamp(player.position.x,-30,30);player.position.z=THREE.MathUtils.clamp(player.position.z,-48,48);if(forward.lengthSq()>.01)player.rotation.y=Math.atan2(forward.x,forward.z);
+ // Simple team positioning and ball pursuit.
+ iraq.forEach((p,i)=>{if(i===selected) return;let target=new THREE.Vector3(homePos[i][0],0,homePos[i][1]);if(ball.position.distanceTo(p.position)<13)target.lerp(ball.position,.35);p.position.lerp(target,dt*.7);});
+ brazil.forEach((p,i)=>{let target=new THREE.Vector3(awayPos[i][0],0,awayPos[i][1]);if(i===9||i===10)target.lerp(ball.position,.28);p.position.lerp(target,dt*.55);});
+ ball.position.addScaledVector(ballVel,dt);ballVel.multiplyScalar(Math.pow(.985,dt*60));ballVel.y-=9.8*dt;if(ball.position.y<.48){ball.position.y=.48;if(ballVel.y<0)ballVel.y*=-.48;}
+ if(Math.abs(ball.position.x)>33||Math.abs(ball.position.z)>51){ballVel.set(0,0,0);ball.position.x=THREE.MathUtils.clamp(ball.position.x,-31,31);ball.position.z=THREE.MathUtils.clamp(ball.position.z,-49,49);}
+ if(ball.position.z>49&&Math.abs(ball.position.x)<3.5){goals[0]++;document.getElementById('iraq').textContent=goals[0];resetKickoff();}
+ if(ball.position.z< -49&&Math.abs(ball.position.x)<3.5){goals[1]++;document.getElementById('brazil').textContent=goals[1];resetKickoff();}
+}
+let look=ball.position.clone();camera.position.lerp(new THREE.Vector3(0,42,49+ball.position.z*.15),dt*1.4);camera.lookAt(look.x*.25,0,look.z*.35);
+renderer.render(scene,camera);}
+animate();
+document.getElementById('start').onclick=()=>{active=true;document.getElementById('overlay').style.display='none';};
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+})();
+</script>
+</body></html>
